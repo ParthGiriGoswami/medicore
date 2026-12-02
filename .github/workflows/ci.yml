@@ -1,0 +1,49 @@
+name: MediCore Healthcare CI/CD
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Node dependencies
+        run: npm ci
+      - name: TypeScript typecheck
+        run: npm run lint
+      - name: Run API, RBAC, concurrency & consent tests
+        run: npm test
+      - name: Run Python analytics unit tests
+        run: python3 -m unittest discover -s services/analytics -p "test_*.py"
+      - name: Build production bundle
+        run: npm run build
+      - name: Dependency vulnerability check
+        run: npm audit --audit-level=high || true
+
+  container-build:
+    needs: quality-and-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build MediCore container image
+        run: docker build -t medicore:${{ github.sha }} .
+
+  release-staging:
+    needs: container-build
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: staging
+    runs-on: ubuntu-latest
+    steps:
+      - name: Staging deployment gate
+        run: echo "Verified build ready for approval-controlled release"

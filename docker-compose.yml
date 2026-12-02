@@ -1,0 +1,52 @@
+services:
+  medicore-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      MEDICORE_DB_PATH: /app/data/medicore.db
+      MEDICORE_ENABLE_DEMO_PERSONAS: "false"
+    volumes:
+      - medicore_data:/app/data
+    networks:
+      - medicore_internal
+    restart: unless-stopped
+
+  medicore-analytics:
+    image: python:3.11-slim
+    working_dir: /srv/analytics
+    volumes:
+      - ./services/analytics:/srv/analytics:ro
+    command: ["python3", "-m", "unittest", "discover", "-s", ".", "-p", "test_*.py"]
+    networks:
+      - medicore_internal
+
+  medicore-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: medicore
+      POSTGRES_USER: medicore_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-replace_in_env}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./db/postgres_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    networks:
+      - medicore_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medicore_app -d medicore"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  medicore_internal:
+    driver: bridge
+    internal: true
+
+volumes:
+  medicore_data:
+  pg_data:

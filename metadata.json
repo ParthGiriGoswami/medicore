@@ -1,0 +1,6 @@
+{
+  "name": "MediCore",
+  "description": "Hospital, Appointment & Patient Care Management Platform for synthetic clinical operations, RBAC access control, FHIR interoperability, and analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
