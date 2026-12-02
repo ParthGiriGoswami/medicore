@@ -2,7 +2,7 @@ services:
   medicore-app:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: medicore.Dockerfile
     ports:
       - "3000:3000"
     environment:
@@ -13,6 +13,7 @@ services:
     volumes:
       - medicore_data:/app/data
     networks:
+      - medicore_public
       - medicore_internal
     restart: unless-stopped
 
@@ -24,6 +25,7 @@ services:
     command: ["python3", "-m", "unittest", "discover", "-s", ".", "-p", "test_*.py"]
     networks:
       - medicore_internal
+    restart: "no"
 
   medicore-postgres:
     image: postgres:16-alpine
@@ -43,6 +45,8 @@ services:
       retries: 5
 
 networks:
+  medicore_public:
+    driver: bridge
   medicore_internal:
     driver: bridge
     internal: true

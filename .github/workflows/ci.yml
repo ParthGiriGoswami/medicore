@@ -36,7 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build MediCore container image
-        run: docker build -t medicore:${{ github.sha }} .
+        run: docker build -f medicore.Dockerfile -t medicore:${{ github.sha }} .
 
   release-staging:
     needs: container-build
